@@ -1,5 +1,6 @@
 // =====================================================================
-// SHARED PIXEL SCRIPT 2.1 -- Carrd book landing pages
+// SHARED PIXEL SCRIPT 2.3 -- Carrd book landing pages
+//   2.3: added Dreams (B0HR4N14Y3) attribution links and local prices.
 //
 // Load AFTER the page's own settings:
 // <script src="https://cdn.jsdelivr.net/gh/pcawdron/carrdPixelLinks@main/shared-pixel-script.min.js"></script>
@@ -33,7 +34,7 @@
 // =====================================================================
 (function() {
     'use strict';
-    console.log('Pixel script 2.2');
+    console.log('Pixel script 2.3');
 
     // -----------------------------------------------------------------
     // SETTINGS -- read safely, so a missing one can never stop the script
@@ -61,6 +62,7 @@
     // B005OJF0ZC = Anomaly
     // B0H67Q8TLR = First Contact Essentials
     // B01F02A89K = Welcome to the Occupied States
+    // B0HR4N14Y3 = Dreams
     // -----------------------------------------------------------------
     var ATTRIBUTION = {
         'B005OJF0ZC': {
@@ -77,6 +79,11 @@
             'CA': 'https://www.amazon.ca/Welcome-Occupied-States-America-Cawdron-ebook/dp/B01F02A89K?maas=maas_adg_31B3076DC198B8EE40A93F32DE12A180_afap_abs&ref_=aa_maas&tag=maas',
             'UK': 'https://www.amazon.co.uk/Welcome-Occupied-States-America-Cawdron-ebook/dp/B01F02A89K?maas=maas_adg_C70803F94FD0B011F3E8A13A7331FB02_afap_abs&ref_=aa_maas&tag=maas',
             'US': 'https://www.amazon.com/Welcome-Occupied-States-America-Cawdron-ebook/dp/B01F02A89K?maas=maas_adg_367871B70C394FD0C403F9ADF59F47D8_afap_abs&ref_=aa_maas&tag=maas'
+        },
+        'B0HR4N14Y3': {
+            'CA': 'https://www.amazon.ca/gp/product/B0HR4N14Y3?maas=maas_adg_08BF0EBA332EF5382083EE8341D64E05_afap_abs&ref_=aa_maas&tag=maas',
+            'UK': 'https://www.amazon.co.uk/gp/product/B0HR4N14Y3?maas=maas_adg_FBBE59E54250ECB5E7148CABA4501D52_afap_abs&ref_=aa_maas&tag=maas',
+            'US': 'https://www.amazon.com/gp/product/B0HR4N14Y3?maas=maas_adg_FEA84020CCD7CA382D46DF3C57ED0144_afap_abs&ref_=aa_maas&tag=maas'
         }
     };
 
@@ -100,6 +107,11 @@
             'US': 'US 99c', 'UK': '0.99 GBP', 'CA': '1.49 CAD', 'AU': '1.99 AUD',
             'DE': '0.99 EUR', 'FR': '0.99 EUR', 'ES': '0.99 EUR', 'IT': '0.99 EUR', 'NL': '0.99 EUR',
             'IN': '96 INR', 'JP': '159 JPY', 'BR': '5.99 BRL', 'MX': '16.99 MXN'
+        },
+        'B0HR4N14Y3': {
+            'US': 'US 4.99', 'UK': '3.99 GBP', 'CA': '7.99 CAD', 'AU': '7.99 AUD',
+            'DE': '4.49 EUR', 'FR': '4.49 EUR', 'ES': '4.49 EUR', 'IT': '4.49 EUR', 'NL': '4.49 EUR',
+            'IN': '499 INR', 'JP': '799 JPY', 'BR': '28 BRL', 'MX': '92.99 MXN'
         }
     };
 
