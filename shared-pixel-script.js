@@ -1,5 +1,8 @@
 // =====================================================================
-// SHARED PIXEL SCRIPT 2.3 -- Carrd book landing pages
+// SHARED PIXEL SCRIPT 2.5 -- Carrd book landing pages
+//   2.5: during a SPECIAL sale, this book's buttons show the regular
+//        price struck out next to the sale price.
+//   2.4: optional SPECIAL sale banner (see PAGE SETTINGS).
 //   2.3: added Dreams (B0HR4N14Y3) attribution links and local prices.
 //
 // Load AFTER the page's own settings:
@@ -14,6 +17,17 @@
 //                  '#buttons01 a,#buttons02 a,#image05'       required
 //                  (a selector may be the link itself or the element
 //                  that contains it)
+//   SPECIAL        optional list of sales; leave it out for no banner:
+//                  var SPECIAL = [
+//                    {country: 'US', price: '99c', startdate: '2027-01-04', enddate: '2027-01-11'}
+//                  ];
+//                  During the dates (both included, by the visitor's own
+//                  calendar) visitors from that country see a banner at the
+//                  top of the page: "On Sale for only 99c". country uses the
+//                  same store codes as below (US, UK, CA, AU, DE...); GB is
+//                  accepted for UK. Several entries can be listed.
+//                  Links to this page's book also show the regular price
+//                  struck out next to the sale price: 'Amazon ~~US 2.99~~ 99c'.
 //
 //   No longer used (harmless if still declared): SERIES_URL, bookTags,
 //   reviewTags, seriesTags, BrowserBannerContainer, BrowserBannerDivider,
@@ -34,7 +48,7 @@
 // =====================================================================
 (function() {
     'use strict';
-    console.log('Pixel script 2.3');
+    console.log('Pixel script 2.5');
 
     // -----------------------------------------------------------------
     // SETTINGS -- read safely, so a missing one can never stop the script
@@ -239,6 +253,64 @@
     clarityEvent(null, 'marketplace', STORE);
 
     // -----------------------------------------------------------------
+    // SALE BANNER (optional SPECIAL setting)
+    // Anything missing or malformed is skipped, so a mistake in SPECIAL
+    // can never stop the rest of the script.
+    // -----------------------------------------------------------------
+    function todayLocal() {
+        var d = new Date();
+        function two(n) { return (n < 10 ? '0' : '') + n; }
+        return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+    }
+
+    function activeSale() {
+        var list = window.SPECIAL || window.special;
+        if (!Array.isArray(list)) return null;
+        var today = todayLocal();
+        for (var i = 0; i < list.length; i++) {
+            var s = list[i] || {};
+            var country = String(s.country || '').toUpperCase();
+            if (country === 'GB') country = 'UK';
+            var start = String(s.startdate || ''), end = String(s.enddate || '');
+            if (!country || !s.price || !/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) {
+                console.warn('SPECIAL entry ' + i + ' ignored: needs country, price, startdate and enddate (YYYY-MM-DD).');
+                continue;
+            }
+            if (country === STORE && today >= start && today <= end) return s;
+        }
+        return null;
+    }
+
+    // Worked out once: the sale (if any) running today in this visitor's country.
+    var SALE = activeSale();
+
+    function showSaleBanner() {
+        var sale = SALE;
+        if (!sale || document.getElementById('vc-sale-banner')) return;
+
+        var css = document.createElement('style');
+        css.textContent =
+            '#vc-sale-banner{position:relative;z-index:10000;width:100%;box-sizing:border-box;' +
+            'margin:0;padding:14px 16px;text-align:center;color:#fff;' +
+            'background:linear-gradient(90deg,#6d0a1e 0%,#c8102e 50%,#6d0a1e 100%);' +
+            'box-shadow:0 2px 10px rgba(0,0,0,.3);' +
+            'font:700 clamp(17px,4.5vw,24px)/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;' +
+            'letter-spacing:.02em;text-shadow:0 1px 2px rgba(0,0,0,.35);}' +
+            '#vc-sale-banner::before,#vc-sale-banner::after{content:"\\2605";color:#ffd54a;margin:0 .6em;font-size:.85em;}' +
+            '.vc-was{text-decoration:line-through;text-decoration-thickness:2px;opacity:.65;font-weight:inherit;}';
+        document.head.appendChild(css);
+
+        var banner = document.createElement('div');
+        banner.id = 'vc-sale-banner';
+        banner.setAttribute('role', 'note');
+        banner.textContent = 'On Sale for only ' + sale.price;
+        document.body.insertBefore(banner, document.body.firstChild);
+
+        console.log('Sale banner shown:', sale);
+        clarityEvent(null, 'sale_banner', String(sale.price));
+    }
+
+    // -----------------------------------------------------------------
     // LINK LOCALIZATION
     // -----------------------------------------------------------------
     var ASIN_IN_URL = /\/(?:dp|gp\/product)\/([A-Z0-9]{10})(?=\/|[?&#]|$)/i;
@@ -271,26 +343,62 @@
     // 'c', '¢' or 'cents' after it. Numbers that are part of a bigger one
     // ('9.99' in '19.99') are left alone, and a whole number like 99 is
     // only replaced when it carries a price marker ('99c', '$99').
+    //
+    // During a SPECIAL sale for this visitor's country, links to THIS
+    // page's book (BOOK_ASIN) show the regular price struck out followed
+    // by the sale price, e.g. 'Amazon ~~US 2.99~~ 99c'. Links to other
+    // books on the page keep their normal (local) price.
     function localizePrice(a, asin) {
         var prices = PRICES[asin];
-        if (STORE === 'US' || !prices || !prices.US || !prices[STORE]) return;
+        if (!prices || !prices.US) return;
+        var sale = (SALE && asin === ASIN) ? SALE : null;
+        var local = STORE !== 'US' ? prices[STORE] : null;
+        if (!sale && !local) return;           // nothing to change
         var num = (prices.US.match(/[0-9]+(?:\.[0-9]+)?/) || [])[0];
         if (!num) return;
         var re = new RegExp('(US\\s*\\$?\\s*|\\$\\s*)?' + num.replace(/\./g, '\\.') +
             '(\\s*USD|\\s*\\u00A2|\\s*cents?(?![A-Za-z])|c(?![A-Za-z]))?', 'g');
 
-        var walker = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
-        var node;
-        while ((node = walker.nextNode())) {
-            node.nodeValue = node.nodeValue.replace(re, function(match, pre, suf, at, text) {
+        // Collect the text nodes first, because they are replaced as we go.
+        var nodes = [], walker = document.createTreeWalker(a, NodeFilter.SHOW_TEXT), n;
+        while ((n = walker.nextNode())) nodes.push(n);
+
+        nodes.forEach(function(node) {
+            var text = node.nodeValue, last = 0, m, changed = false;
+            var frag = document.createDocumentFragment();
+            re.lastIndex = 0;
+            while ((m = re.exec(text))) {
+                var at = m.index, match = m[0];
                 var before = at > 0 ? text.charAt(at - 1) : '';
                 var after = text.charAt(at + match.length);
-                if (num.indexOf('.') === -1 && !pre && !suf) return match;
-                if (!pre && /[0-9.]/.test(before)) return match;
-                if (/[0-9]/.test(after)) return match;
-                return (/[A-Za-z0-9]/.test(before) ? ' ' : '') + prices[STORE];
-            });
-        }
+                if (num.indexOf('.') === -1 && !m[1] && !m[2]) continue;
+                if (!m[1] && /[0-9.]/.test(before)) continue;
+                if (/[0-9]/.test(after)) continue;
+
+                frag.appendChild(document.createTextNode(
+                    text.slice(last, at) + (/[A-Za-z0-9]/.test(before) ? ' ' : '')));
+                if (sale) {
+                    // Regular price in the visitor's currency: the local table
+                    // entry, or the page's own US text for US visitors.
+                    var was = local || (STORE === 'US' ? match : null);
+                    if (was) {
+                        var s = document.createElement('s');
+                        s.className = 'vc-was';
+                        s.textContent = was;
+                        frag.appendChild(s);
+                        frag.appendChild(document.createTextNode(' '));
+                    }
+                    frag.appendChild(document.createTextNode(String(sale.price)));
+                } else {
+                    frag.appendChild(document.createTextNode(local));
+                }
+                last = at + match.length;
+                changed = true;
+            }
+            if (!changed) return;
+            frag.appendChild(document.createTextNode(text.slice(last)));
+            node.parentNode.replaceChild(frag, node);
+        });
     }
 
     function localizeLink(a) {
@@ -329,7 +437,8 @@
 
     function showOpening(a) {
         var label = a.querySelector('.label');
-        if (label && !a.dataset.vcLabel) a.dataset.vcLabel = label.textContent;
+        // innerHTML, not textContent, so a struck-out sale price comes back intact.
+        if (label && !a.dataset.vcLabel) a.dataset.vcLabel = label.innerHTML;
         if (label) label.textContent = 'Opening Amazon...';
         a.style.opacity = '0.6';
         a.style.pointerEvents = 'none';     // stops double taps
@@ -339,7 +448,7 @@
     function restoreButtons() {
         busyLinks.forEach(function(a) {
             var label = a.querySelector('.label');
-            if (label && a.dataset.vcLabel) label.textContent = a.dataset.vcLabel;
+            if (label && a.dataset.vcLabel) label.innerHTML = a.dataset.vcLabel;
             a.style.opacity = '';
             a.style.pointerEvents = '';
         });
@@ -425,10 +534,14 @@
     // -----------------------------------------------------------------
     // START
     // -----------------------------------------------------------------
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', localizeAllLinks);
-    } else {
+    function start() {
         localizeAllLinks();
+        try { showSaleBanner(); } catch (err) { console.error('Sale banner error:', err); }
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', start);
+    } else {
+        start();
     }
     window.addEventListener('load', localizeAllLinks);   // catches anything added late
 })();
