@@ -1,5 +1,7 @@
 // =====================================================================
-// SHARED PIXEL SCRIPT 2.5 -- Carrd book landing pages
+// SHARED PIXEL SCRIPT 2.6 -- Carrd book landing pages
+//   2.6: during a SPECIAL sale, 'Kindle+' becomes 'K+' on this book's
+//        buttons so the struck-out + sale price label fits on one line.
 //   2.5: during a SPECIAL sale, this book's buttons show the regular
 //        price struck out next to the sale price.
 //   2.4: optional SPECIAL sale banner (see PAGE SETTINGS).
@@ -48,7 +50,7 @@
 // =====================================================================
 (function() {
     'use strict';
-    console.log('Pixel script 2.5');
+    console.log('Pixel script 2.6');
 
     // -----------------------------------------------------------------
     // SETTINGS -- read safely, so a missing one can never stop the script
@@ -363,6 +365,7 @@
         var nodes = [], walker = document.createTreeWalker(a, NodeFilter.SHOW_TEXT), n;
         while ((n = walker.nextNode())) nodes.push(n);
 
+        var anyChanged = false;
         nodes.forEach(function(node) {
             var text = node.nodeValue, last = 0, m, changed = false;
             var frag = document.createDocumentFragment();
@@ -396,9 +399,24 @@
                 changed = true;
             }
             if (!changed) return;
+            anyChanged = true;
             frag.appendChild(document.createTextNode(text.slice(last)));
             node.parentNode.replaceChild(frag, node);
         });
+
+        // During a sale the label carries two prices (struck-out regular
+        // price + sale price), so shorten 'Kindle+' to 'K+' to keep it on
+        // one line. Outside a sale (including local-currency swaps) the
+        // label keeps 'Kindle+'.
+        if (anyChanged && sale) shortenKindle(a);
+    }
+
+    function shortenKindle(a) {
+        var walker = document.createTreeWalker(a, NodeFilter.SHOW_TEXT), n;
+        while ((n = walker.nextNode())) {
+            if (/Kindle\s*\+/i.test(n.nodeValue))
+                n.nodeValue = n.nodeValue.replace(/Kindle\s*\+/gi, 'K+');
+        }
     }
 
     function localizeLink(a) {
